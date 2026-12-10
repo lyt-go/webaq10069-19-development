@@ -16,6 +16,8 @@ export default defineConfig({
     // 关掉自动打开页面：起服务时只打印地址，不拉起浏览器
     open: false,
     strictPort: false,
+    // 容器里 inotify 经常丢事件：轮询保证换上新发布后，同一脚本路径及时返回新内容
+    watch: { usePolling: true, interval: 100 },
   },
   build: {
     outDir: 'dist',

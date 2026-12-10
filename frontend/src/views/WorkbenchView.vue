@@ -120,13 +120,14 @@ import {
   downloadAllJSON,
   listEntries,
   moduleMeta,
-  runAction as applyAction,
+  runActionEx as applyAction,
   batchConfirm,
   batchRollback,
   exportAllToJSON,
 } from '@/api/local-service'
 import { domainFor } from '@/domain'
 import { listRows } from '@/data/local-store'
+import { listObservations } from '@/data/observations'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
@@ -193,6 +194,10 @@ const crossModuleData = computed(() => {
     if (meta.key === 'brotli') {
       const sizeRows = listRows('size')
       items.push({ label: '体积统计数', value: String(sizeRows.length) })
+    }
+    if (meta.key === 'hashes') {
+      items.push({ label: '实测档案观察数', value: String(listObservations().length) })
+      items.push({ label: '档案说明', value: '确认哈希/复跑观测按实测档案出回执' })
     }
   } catch { /* ignore cross-module lookup errors */ }
   return items

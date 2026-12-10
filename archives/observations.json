@@ -1,0 +1,62 @@
+[
+  {
+    "id": "OBS-0001",
+    "scriptPath": "/profile.js",
+    "entrance": "index.html",
+    "sessionId": "SES-20261210-A",
+    "release": "r1",
+    "bytes": 2329,
+    "fingerprint": "0b6f77bb880f0bcbe9d7b3840a6d07fd253fd931c86bd56724aeb886536c3304",
+    "observedAt": "2026-12-10T03:36:26.331Z",
+    "kind": "initial",
+    "note": "入口 index.html 的首次真实观察"
+  },
+  {
+    "id": "OBS-0002",
+    "scriptPath": "/profile.js",
+    "entrance": "desk.html",
+    "sessionId": "SES-20261210-B",
+    "release": "r1",
+    "bytes": 2329,
+    "fingerprint": "0b6f77bb880f0bcbe9d7b3840a6d07fd253fd931c86bd56724aeb886536c3304",
+    "observedAt": "2026-12-10T03:36:26.342Z",
+    "kind": "initial",
+    "note": "入口 desk.html 的首次真实观察"
+  },
+  {
+    "id": "OBS-0003",
+    "scriptPath": "/profile.js",
+    "entrance": "index.html",
+    "sessionId": "SES-20261210-C",
+    "release": "r2",
+    "bytes": 2470,
+    "fingerprint": "ff39b97cad255a677ac1e7468d7ac7b8405174b2f23e102e77f9b1b8f85b2308",
+    "observedAt": "2026-12-10T03:36:26.490Z",
+    "kind": "rerun",
+    "note": "按原观察 OBS-0001 复跑"
+  },
+  {
+    "id": "OBS-0004",
+    "scriptPath": "/profile.js",
+    "entrance": "index.html",
+    "sessionId": "SES-20261210-D",
+    "release": "r1",
+    "bytes": 2329,
+    "fingerprint": "0b6f77bb880f0bcbe9d7b3840a6d07fd253fd931c86bd56724aeb886536c3304",
+    "observedAt": "2026-12-10T03:36:26.499Z",
+    "kind": "verify",
+    "note": "从 releases/r1 取回旧文件复核，命中原观察 OBS-0001"
+  },
+  {
+    "id": "OBS-0005",
+    "scriptPath": "/profile.js",
+    "entrance": "index.html",
+    "sessionId": "SES-20261210-D",
+    "release": "r1",
+    "bytes": 2329,
+    "fingerprint": "0b6f77bb880f0bcbe9d7b3840a6d07fd253fd931c86bd56724aeb886536c3304",
+    "observedAt": "2026-12-10T03:36:26.621Z",
+    "kind": "rerun",
+    "note": "按原观察 OBS-0001 复跑"
+  }
+]

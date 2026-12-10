@@ -12,11 +12,17 @@
 ```text
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端（唯一运行单元）
-│   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
+│   ├── src/views/WorkbenchView.vue  全部业务模块共享工作台
+│   ├── src/views/ObservationsView.vue  实测档案页（/observations）
 │   ├── src/domain/           每个模块独立数据计算与状态逻辑
 │   ├── src/api/local-service.ts   本地数据服务：列表、筛选、动作流转、导出
+│   ├── src/api/observe-service.ts 真实观察：下载脚本、量体积、算指纹、出回执
 │   ├── src/data/             模块元数据 / 示例数据 / localStorage 持久化
+│   ├── src/data/observations.ts   实测档案存储（只追加，独立于业务表）
+│   ├── desk.html|desk.js|profile.js  第二入口「现场路线图册」
+│   ├── scripts/observe-flow.mjs   实测档案四阶段流程脚本（npm run observe:flow）
 │   └── vite.config.ts        dev server 配置（open: false，无 /api 代理）
+├── archives/                 一次完整流程跑出来的实测档案（可继续查勘）
 ├── .gitignore
 └── docker-compose.yml
 ```
@@ -61,6 +67,32 @@ npm run build
 | 版本对比 | `compare2` | 版本对比 | 基准版本、对比版本、体积差异 |
 | 压缩实验 | `brotli` | 压缩实验 | 算法名称、原体积、压缩体积 |
 
+## 实测档案
+
+业务表只登记体积数字：用户只凭同一个名字找到两个已发布的分片时，表里分不清这两笔真实
+下载分别来自哪一次浏览器操作。实测档案补上这一层——每次真实观察都实际下载脚本，
+把入口、会话（哪次浏览器操作）、发布版本、实际字节数与 SHA-256 文件指纹归档，
+**只追加不改写**：新响应永远不能替代原观察。
+
+- 入口：侧边导航「实测档案」（`/observations`）。两个页面入口（`index.html` 工作台、
+  `desk.html` 路线图册）都能做真实观察；路线图册加载剖面脚本时自动归档一条。
+- 联动：归档观察可一键登记成体积统计（体积观测）与文件名哈希（原记录，附注写死观察编号）。
+- 回执：「文件名哈希」的「确认哈希 / 复跑观测」按归档给出三类回执——
+  **已采用旧证据**（当前响应与归档原观察一致，确认放行）/
+  **需要一次能取得原内容的复跑**（当前响应已是另一版本，新响应另存为新观察，确认拦截）/
+  **旧资料不能继续用于当前核对**（归档里没有可对照的原始观察）。
+- 复核：后续真正取到旧文件时，在实测档案页选择文件即可按同一归档核对实际大小与指纹；
+  新的观察在归档里另外查到。
+
+一次完整的四阶段流程（双入口观察 → 完成体积观测 → 换新发布后复跑/确认 → 取回旧文件复核）
+已经跑过，产物在 `archives/`（含归档本体、两版实际制品、全部回执），重跑方式：
+
+```bash
+cd frontend
+npm run dev          # 终端 1
+npm run observe:flow # 终端 2，重建 archives/
+```
+
 ## 约定
 
 - 所有模块共享 `frontend/src/views/WorkbenchView.vue|tsx`，读写统一走
@@ -70,3 +102,4 @@ npm run build
 - 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
 - 想回到初始数据：清掉浏览器里 `chunk-station:entries` 这一项，或调用 `resetModule(模块)`。
+- 实测档案存在独立的 `chunk-station:observations` 里，不随业务表重置，归档只追加。

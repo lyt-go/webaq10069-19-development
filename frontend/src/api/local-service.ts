@@ -1,7 +1,9 @@
 import { MODULE_BY_KEY } from '@/data/modules'
 import { allRows, listRows, resetRows, saveRows } from '@/data/local-store'
+import type { Observation } from '@/data/observations'
 import type { ActionResult, EntryRow, ModuleMeta, OverviewResult, PageResult } from '@/data/types'
 import { domainFor } from '@/domain'
+import { judgeHashConfirmation, rerunHashObservation, type ObserveContext } from '@/api/observe-service'
 
 // 会写进数据的「往回走」动作：命中就把这条记录标成异常态，看板上能一眼看出来。
 const NEGATIVE_ACTIONS = ['撤回', '撤销', '作废', '拒绝', '驳回', '停用', '忽略', '下线', '回滚']
@@ -82,6 +84,87 @@ export function runAction(key: string, id: number, action: string): ActionResult
 export function resetModule(key: string): PageResult {
   resetRows(key)
   return listEntries(key)
+}
+
+// ===== 实测档案联动 =====
+
+// 异步动作通道：文件名哈希的「确认哈希」要先按实测档案出回执，
+// 「复跑观测」要重新真实观察同一脚本路径；其余动作维持同步流转。
+export async function runActionEx(
+  key: string,
+  id: number,
+  action: string,
+  context: ObserveContext = {},
+): Promise<ActionResult> {
+  if (key === 'hashes' && action === '确认哈希') {
+    const verdict = await judgeHashConfirmation(id, context)
+    if (!verdict.ok) {
+      return { ok: false, message: verdict.message }
+    }
+    const base = runAction(key, id, action)
+    if (!base.ok) {
+      return base
+    }
+    return { ok: true, message: `${verdict.message}；${base.message}` }
+  }
+  if (key === 'hashes' && action === '复跑观测') {
+    return rerunHashObservation(id, context)
+  }
+  return runAction(key, id, action)
+}
+
+function nextRegId(key: string, prefix: string, field: string): string {
+  const max = Math.max(
+    0,
+    ...listRows(key).map((row) => {
+      const match = String(row[field] ?? '').match(new RegExp(`^${prefix}-(\\d+)$`))
+      return match ? Number(match[1]) : 0
+    }),
+  )
+  return `${prefix}-${String(max + 1).padStart(4, '0')}`
+}
+
+// 把归档观察登记成体积统计（即一次体积观测），之后可按流程完成、退出。
+export function registerObservationAsSize(
+  observation: Observation,
+): ActionResult & { entry?: EntryRow } {
+  const shard = nextRegId('size', 'SIZE', '分片编号')
+  const kb = `${(observation.bytes / 1024).toFixed(2)}KB`
+  const result = createEntry('size', {
+    分片编号: shard,
+    压缩前: kb,
+    压缩后: kb,
+    登记编号: shard,
+    负责人: '实测档案',
+    生效版本: observation.release,
+    附注: `体积观测 ${observation.id}（${observation.entrance}/${observation.sessionId}）`,
+  })
+  if (!result.ok) {
+    return result
+  }
+  const entry = listRows('size').find((row) => row['分片编号'] === shard)
+  return { ...result, entry }
+}
+
+// 把归档观察登记成文件名哈希（原记录），附注里写死观察编号，复查时保持选择旧观察。
+export function registerObservationAsHash(
+  observation: Observation,
+): ActionResult & { entry?: EntryRow } {
+  const reg = nextRegId('hashes', 'HASH', '登记编号')
+  const result = createEntry('hashes', {
+    原始路径: observation.scriptPath,
+    哈希算法: 'sha256',
+    指纹字符: observation.fingerprint,
+    登记编号: reg,
+    负责人: '实测档案',
+    生效版本: observation.release,
+    附注: `观察档案:${observation.id}`,
+  })
+  if (!result.ok) {
+    return result
+  }
+  const entry = listRows('hashes').find((row) => row['登记编号'] === reg)
+  return { ...result, entry }
 }
 
 function csvCell(value: unknown): string {
